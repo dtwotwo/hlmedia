@@ -15,7 +15,7 @@ class VideoShader extends hxsl.Shader {
 		@param var useRGBA:Bool;
 		@param var useNV12:Bool;
 		@param var fullRange:Bool;
-		@param var colorSpaceIndex:Int;
+		@param var yuvCoefficients:Vec4;
 		var calculatedUV:Vec2;
 		var pixelColor:Vec4;
 		function fragment() {
@@ -38,14 +38,9 @@ class VideoShader extends hxsl.Shader {
 				u -= 0.5;
 				v -= 0.5;
 
-				var r = yy + 1.5748 * v;
-				var g = yy - 0.1873 * u - 0.4681 * v;
-				var b = yy + 1.8556 * u;
-				if (colorSpaceIndex == 0) {
-					r = yy + 1.4020 * v;
-					g = yy - 0.3441 * u - 0.7141 * v;
-					b = yy + 1.7720 * u;
-				}
+				var r = yy + yuvCoefficients.x * v;
+				var g = yy + yuvCoefficients.y * u + yuvCoefficients.z * v;
+				var b = yy + yuvCoefficients.w * u;
 				pixelColor *= vec4(r, g, b, 1.0);
 			}
 		}
@@ -73,11 +68,14 @@ class VideoShader extends hxsl.Shader {
 	@:noCompletion
 	private function set_colorSpace(value:VideoColorSpace):VideoColorSpace {
 		colorSpace = value;
-		colorSpaceIndex = switch value {
-			case BT601: 0;
-			case BT709: 1;
-			case BT2020: 2;
+
+		// pass coefficients directly to avoid integer bit casts on GLSL 1.50
+		switch value {
+			case BT601: yuvCoefficients.set(1.4020, -0.3441, -0.7141, 1.7720);
+			case BT709: yuvCoefficients.set(1.5748, -0.1873, -0.4681, 1.8556);
+			case BT2020: yuvCoefficients.set(1.4746, -0.164553, -0.571353, 1.8814);
 		}
+
 		return value;
 	}
 

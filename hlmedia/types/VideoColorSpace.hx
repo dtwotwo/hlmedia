@@ -15,7 +15,7 @@ enum VideoColorSpace {
 	BT709;
 
 	/**
-		UHD and HDR video color conversion matrix.
+		BT.2020 non-constant luminance color conversion matrix.
 	**/
 	BT2020;
 }
